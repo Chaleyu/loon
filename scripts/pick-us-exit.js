@@ -28,6 +28,12 @@
     return d.country || d.country_code || null;
   }
 
+  function ipOf(text) {
+    var d = null;
+    try { d = JSON.parse(text); } catch (e) { return null; }
+    return (d && (d.ip || d.query)) || null;
+  }
+
   function cityOf(text) {
     var d = null;
     try { d = JSON.parse(text); } catch (e) { return ""; }
@@ -59,6 +65,7 @@
     var tested = 0;
     var us = [];
     var other = [];
+    var ips = {};
 
     function probe(endpointIndex, callback) {
       var started = Date.now();
@@ -72,6 +79,8 @@
     }
 
     function finish() {
+      var sameIp = tested > 2 && Object.keys(ips).length === 1;
+      var warn = sameIp ? " · ⚠️ 出口 IP 相同，检查 ipinfo.io 规则是否生效" : "";
       us.sort(function (a, b) { return a.ms - b.ms; });
       if (us.length) {
         var best = us[0];
@@ -80,7 +89,7 @@
           "AI 落地自动切换",
           "已选中 " + best.name,
           "US " + best.city + " · " + best.ms + "ms · 检测 " + tested + "/" + nodes.length +
-          (other.length ? " · 非美 " + other.length : "")
+          (other.length ? " · 非美 " + other.length : "") + warn
         );
       } else {
         if (original) $config.setSelectPolicy(GROUP, original);
@@ -105,6 +114,8 @@
       setTimeout(function () {
         probe(0, function (country, ms, data) {
           tested++;
+          var ip = ipOf(data);
+          if (ip) ips[ip] = (ips[ip] || 0) + 1;
           if (country === "US") {
             us.push({ name: name, ms: ms, city: cityOf(data) });
           } else if (country) {
