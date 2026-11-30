@@ -5,10 +5,12 @@
 #
 # 规则来源：blackmatrix7/ios_rule_script 的 Google.list（GPL-2.0）
 # https://github.com/blackmatrix7/ios_rule_script/blob/master/rule/Loon/Google/Google.list
-# 数据版本：2026-05-12（698 条），去重后 689 条，另加 25 条补充规则，共 714 条
+# 数据版本：2026-05-12（698 条），去重后 687 条，另加 25 条补充规则，共 712 条
 # 去重记录：移除被本文件 gvt1.com / gvt2.com 后缀覆盖的 8 条子域规则；
-#           deepmind.com 属 AI 服务，已移交 AI.lsr（本文件不再收录）。
-# 与 AI.lsr 的关系：google.com、googleapis.com、google.dev、withgoogle.com、DOMAIN-KEYWORD,google
+#           deepmind.com 属 AI 服务，已移交 AI.lsr（本文件不再收录）；
+#           googleapis.com、googleusercontent.com 已移交 AI.lsr（Antigravity 等需要与 AI 同出口），
+#           本文件对它们的覆盖只剩 DOMAIN-KEYWORD,google。
+# 与 AI.lsr 的关系：google.com、google.dev、withgoogle.com、DOMAIN-KEYWORD,google
 #           这些通配规则天然包含 AI.lsr 里 Gemini / NotebookLM / Antigravity 等子域，属父域包含关系，
 #           不是重复规则；要让它走 AI 策略，请把 AI 订阅排在 Google 之前（Loon 按订阅顺序匹配）。
 # 本文件作为该数据的衍生作品，整体按 GPL-2.0 分发（全文见仓库根目录 LICENSE-GPL-2.0）。
@@ -463,7 +465,6 @@ DOMAIN-SUFFIX,googleadservices.com
 DOMAIN-SUFFIX,googleanalytics.com
 DOMAIN-SUFFIX,googleapis-cn.com
 DOMAIN-SUFFIX,googleapis.cn
-DOMAIN-SUFFIX,googleapis.com
 DOMAIN-SUFFIX,googleapps-cn.com
 DOMAIN-SUFFIX,googleapps.com
 DOMAIN-SUFFIX,googlearth.com
@@ -689,7 +690,6 @@ DOMAIN-SUFFIX,xplr.co
 DOMAIN-SUFFIX,zukunftswerkstatt.de
 DOMAIN-SUFFIX,zynamics.com
 DOMAIN-SUFFIX,googledrive.com
-DOMAIN-SUFFIX,googleusercontent.com
 DOMAIN-KEYWORD,appspot
 DOMAIN-KEYWORD,blogspot
 DOMAIN-KEYWORD,gmail
