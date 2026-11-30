@@ -13,6 +13,7 @@
  */
 (function () {
   var GROUP = "AI 出口";
+  var STORE = "node_landing";
   var MAX_MS = 240 * 1000;      // 整轮时间预算
   var SWITCH_DELAY = 700;       // 切换节点后等待生效
   var HTTP_TIMEOUT = 6;         // 秒
@@ -38,6 +39,32 @@
     var d = null;
     try { d = JSON.parse(text); } catch (e) { return ""; }
     return (d && (d.city || d.region)) || "";
+  }
+
+  function orgOf(text) {
+    var d = null;
+    try { d = JSON.parse(text); } catch (e) { return ""; }
+    if (!d) return "";
+    var asn = d.asn ? (/^AS/i.test(String(d.asn)) ? String(d.asn) : "AS" + d.asn) : "";
+    var org = d.org || d.organization || d.isp || d.asn_organization || "";
+    if (asn && org && String(org).indexOf(asn) === 0) org = String(org).slice(asn.length).trim();
+    return [asn, org].filter(function (v) { return v; }).join(" ");
+  }
+
+  function storeMerge(name, patch) {
+    if (typeof $persistentStore === "undefined") return;
+    var all = {};
+    try { all = JSON.parse($persistentStore.read(STORE) || "{}") || {}; } catch (e) { all = {}; }
+    var old = all[name] || {};
+    for (var k in patch) { if (Object.prototype.hasOwnProperty.call(patch, k)) old[k] = patch[k]; }
+    all[name] = old;
+    var keys = Object.keys(all);
+    if (keys.length > 200) {
+      keys.sort(function (a, b) { return (all[a].ts || 0) - (all[b].ts || 0); })
+        .slice(0, keys.length - 200)
+        .forEach(function (k) { delete all[k]; });
+    }
+    try { $persistentStore.write(JSON.stringify(all), STORE); } catch (e) {}
   }
 
   if (typeof $config === "undefined" || typeof $config.getSubPolicies !== "function") {
@@ -129,6 +156,14 @@
           tested++;
           var ip = ipOf(data);
           if (ip) ips[ip] = (ips[ip] || 0) + 1;
+          storeMerge(name, {
+            ip: ip || "",
+            country: country || "",
+            city: cityOf(data),
+            org: orgOf(data),
+            ms: ms,
+            ts: Date.now()
+          });
           if (country === "US") {
             us.push({ name: name, ms: ms, city: cityOf(data) });
           } else if (country) {

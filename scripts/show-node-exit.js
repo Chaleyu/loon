@@ -4,6 +4,7 @@
  *   入口  <- $environment.params.nodeInfo.address
  *   节点名 <- $environment.params.node
  *   落地  <- 经当前节点请求 IP 库
+ * 结果会合并写入 $persistentStore 的 node_landing，供 pick-us-exit.js 的校准结果对照
  * 运行方式：策略页长按某个节点 -> 节点落地查询
  * 作者：chale
  */
@@ -13,38 +14,72 @@
   var nodeInfo = params.nodeInfo || {};
   var node = params.node || "当前节点";
   var entrance = (nodeInfo && (nodeInfo.address || nodeInfo.server || nodeInfo.host)) || "";
+  var STORE = "node_landing";
 
-  var pending = 0;
-  var entranceText = "";
-  var exitText = "";
+  var pending = 1 + (entrance ? 1 : 0);
+  var exitInfo = null;
+  var entranceInfo = null;
   var failed = [];
-
-  function finish() {
-    pending -= 1;
-    if (pending > 0) return;
-    var lines = [];
-    if (entrance) lines.push("入口: " + (entranceText || entrance));
-    if (exitText) lines.push("落地: " + exitText);
-    if (!lines.length) lines.push(failed.length ? "查询失败: " + failed.join(" / ") : "没有取到信息");
-    $notification.post("节点落地 · " + node, "", lines.join("\n"));
-    $done();
-  }
 
   function parse(text) {
     try { return JSON.parse(text || "null"); } catch (e) { return null; }
   }
 
-  function fmt(d) {
-    if (!d || typeof d !== "object") return "";
+  function info(d) {
+    if (!d || typeof d !== "object") return null;
     var cc = d.country || d.country_code || d.country_name || "";
     var city = [d.city, d.region].filter(function (v) { return v; }).join(", ");
     var asn = d.asn ? (/^AS/i.test(String(d.asn)) ? String(d.asn) : "AS" + d.asn) : "";
     var org = d.org || d.organization || d.isp || d.asn_organization || "";
     if (asn && org && String(org).indexOf(asn) === 0) org = String(org).slice(asn.length).trim();
     var ip = d.ip || d.query || "";
-    return [ip, cc, city, [asn, org].filter(function (v) { return v; }).join(" ")]
-      .filter(function (v) { return v; })
-      .join(" · ");
+    return {
+      ip: ip, country: cc, city: city, org: [asn, org].filter(function (v) { return v; }).join(" ")
+    };
+  }
+
+  function text(i) {
+    return i ? [i.ip, i.country, i.city, i.org].filter(function (v) { return v; }).join(" · ") : "";
+  }
+
+  function merge(patch) {
+    if (typeof $persistentStore === "undefined") return;
+    var all = {};
+    try { all = JSON.parse($persistentStore.read(STORE) || "{}") || {}; } catch (e) { all = {}; }
+    var old = all[node] || {};
+    for (var k in patch) { if (Object.prototype.hasOwnProperty.call(patch, k)) old[k] = patch[k]; }
+    all[node] = old;
+    var keys = Object.keys(all);
+    if (keys.length > 200) {
+      keys.sort(function (a, b) { return (all[a].ts || 0) - (all[b].ts || 0); })
+        .slice(0, keys.length - 200)
+        .forEach(function (k) { delete all[k]; });
+    }
+    try { $persistentStore.write(JSON.stringify(all), STORE); } catch (e) {}
+  }
+
+  function finish() {
+    pending -= 1;
+    if (pending > 0) return;
+
+    var lines = [];
+    if (entrance) lines.push("入口: " + (text(entranceInfo) || entrance));
+    if (exitInfo) lines.push("落地: " + text(exitInfo));
+    if (!lines.length) lines.push(failed.length ? "查询失败: " + failed.join(" / ") : "没有取到信息");
+
+    merge({
+      ip: exitInfo ? exitInfo.ip : "",
+      country: exitInfo ? exitInfo.country : "",
+      city: exitInfo ? exitInfo.city : "",
+      org: exitInfo ? exitInfo.org : "",
+      entrance: entrance || "",
+      entranceCountry: entranceInfo ? entranceInfo.country : "",
+      entranceOrg: entranceInfo ? entranceInfo.org : "",
+      ts: Date.now()
+    });
+
+    $notification.post("节点落地 · " + node, "", lines.join("\n"));
+    $done();
   }
 
   function get(url, callback) {
@@ -54,28 +89,24 @@
     });
   }
 
-  // 落地：经当前节点（节点菜单运行时的上下文）查出口 IP
-  pending += 1;
   get("https://ipinfo.io/json?t=" + Date.now(), function (d) {
-    exitText = fmt(d);
-    if (exitText) return finish();
+    exitInfo = info(d);
+    if (exitInfo) return finish();
     get("https://api-ipv4.ip.sb/geoip?t=" + Date.now(), function (d2) {
-      exitText = fmt(d2);
-      if (!exitText) failed.push("落地");
+      exitInfo = info(d2);
+      if (!exitInfo) failed.push("落地");
       finish();
     });
   });
 
-  // 入口：节点服务器地址（可能是域名），用 IP 库反查归属
   if (entrance) {
-    pending += 1;
     var target = encodeURIComponent(entrance);
     get("https://ipinfo.io/" + target + "/json?t=" + Date.now(), function (d) {
-      entranceText = fmt(d);
-      if (entranceText) return finish();
+      entranceInfo = info(d);
+      if (entranceInfo) return finish();
       get("https://api-ipv4.ip.sb/geoip/" + target + "?t=" + Date.now(), function (d2) {
-        entranceText = fmt(d2);
-        if (!entranceText) failed.push("入口");
+        entranceInfo = info(d2);
+        if (!entranceInfo) failed.push("入口");
         finish();
       });
     });
