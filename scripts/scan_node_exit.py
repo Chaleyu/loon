@@ -139,7 +139,7 @@ def select(name):
     urllib.request.urlopen(req, timeout=5).read()
 
 
-def ipinfo(timeout=8):
+def ipinfo(timeout=5):
     r = subprocess.run(['curl', '-s', '-x', PROXY, '--max-time', str(timeout),
                         'https://ipinfo.io/json'], capture_output=True, text=True)
     if r.returncode != 0 or not r.stdout.strip():
@@ -160,6 +160,7 @@ def main():
     ap.add_argument('--loon-dir', default=os.path.expanduser('~/Library/Application Support/com.loon.Loon'))
     ap.add_argument('--filter', default='')
     ap.add_argument('--out', default=os.path.join(WORK, 'node-exit.tsv'))
+    ap.add_argument('--max-seconds', type=int, default=400)
     args = ap.parse_args()
 
     nodes, seen = [], set()
@@ -178,8 +179,13 @@ def main():
         print('no nodes found', file=sys.stderr)
         return 1
 
+    USLIKE = re.compile('美国|US|圣何塞|洛杉矶|凤凰城|西雅图|芝加哥|达拉斯|波特兰|俄勒冈|费利蒙|硅谷|拉斯维加斯|圣克拉拉')
+    nodes.sort(key=lambda n: (0 if USLIKE.search(n['name']) else 1, n['name']))
     ensure_mihomo()
     build_config(nodes)
+    rep = open(args.out, 'w', encoding='utf-8')
+    rep.write('name\tcountry\tcity\torg\tip\n')
+    rep.flush()
     print(f'nodes: {len(nodes)}  (Loon must be OFF)', flush=True)
     proc = subprocess.Popen([MIHOMO, '-d', WORK, '-f', CONF])
     rows = []
@@ -187,10 +193,14 @@ def main():
         if not wait_api():
             print('mihomo API did not start', file=sys.stderr)
             return 1
+        start = time.time()
         for i, n in enumerate(nodes, 1):
+            if time.time() - start > args.max_seconds:
+                print('time budget reached, stopping', flush=True)
+                break
             try:
                 select(n['name'])
-                info = ipinfo() or ipinfo(12)
+                info = ipinfo()
             except Exception:
                 info = None
             if info and info.get('country'):
@@ -199,7 +209,9 @@ def main():
             else:
                 rows.append((n['name'], 'FAIL', '', '', ''))
             print(f"{i:3}/{len(nodes)}  {rows[-1][1]:6}  {n['name'][:50]}", flush=True)
-            time.sleep(0.15)
+            rep.write('\t'.join(rows[-1]) + '\n')
+            rep.flush()
+            time.sleep(0.05)
     finally:
         proc.terminate()
         try:
@@ -207,10 +219,7 @@ def main():
         except Exception:
             proc.kill()
 
-    with open(args.out, 'w', encoding='utf-8') as f:
-        f.write('name\tcountry\tcity\torg\tip\n')
-        for r in rows:
-            f.write('\t'.join(r) + '\n')
+    rep.close()
     try:
         os.remove(CONF)          # 含节点密码，扫描结束即删除
     except OSError:
