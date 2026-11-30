@@ -226,12 +226,48 @@
     next();
   }
 
+  // getSubPolicies 返回的是对象数组：[{"type":"node","name":"..."}]
+  function policyItems(text) {
+    var arr = parse(text || "[]");
+    if (!arr || !Array.isArray(arr)) return [];
+    return arr.map(function (it) {
+      if (typeof it === "string") return { name: it, type: "" };
+      if (it && typeof it === "object") {
+        return { name: it.name || it.policyName || "", type: String(it.type || "").toLowerCase() };
+      }
+      return null;
+    }).filter(function (it) { return it && it.name; });
+  }
+
+  function collectNodeNames(items, callback) {
+    var out = [];
+    var groups = [];
+    items.forEach(function (it) {
+      var isGroup = it.type === "policy" || it.type === "group" || names.indexOf(it.name) >= 0;
+      if (isGroup) {
+        if (groups.indexOf(it.name) < 0) groups.push(it.name);
+      } else if (out.indexOf(it.name) < 0) {
+        out.push(it.name);
+      }
+    });
+    if (!groups.length) return callback(out);
+    log("展开子策略组：" + groups.join(" | "));
+    var left = groups.length;
+    groups.forEach(function (g) {
+      $config.getSubPolicies(g, function (t2) {
+        policyItems(t2).forEach(function (it) {
+          if (out.indexOf(it.name) < 0) out.push(it.name);
+        });
+        left -= 1;
+        if (left === 0) callback(out);
+      });
+    });
+  }
+
   $config.getSubPolicies(groupName, function (text) {
     log("getSubPolicies 原始返回=" + String(text || "(空)").slice(0, 600));
-    var nodes = parse(text || "[]");
-    nodes = (nodes || []).filter(function (n) { return typeof n === "string" && n; });
-
-    if (!nodes.length) {
+    var items = policyItems(text);
+    if (!items.length) {
       log("节点为空，退出");
       $notification.post(
         "AI 落地自动切换",
@@ -241,27 +277,10 @@
       );
       return $done();
     }
-
-    // 如果返回的是子策略组名（嵌套），展开一层
-    log("节点数=" + nodes.length + " · 前 10 个=" + nodes.slice(0, 10).join(" | "));
-    var nested = nodes.filter(function (n) { return names.indexOf(n) >= 0; });
-    if (nested.length === nodes.length) {
-      log("返回的是子策略组，展开一层：" + nested.join(" | "));
-      var inner = [];
-      var left = nested.length;
-      nested.forEach(function (g) {
-        $config.getSubPolicies(g, function (t2) {
-          var arr = parse(t2 || "[]") || [];
-          arr.forEach(function (n) {
-            if (typeof n === "string" && n && inner.indexOf(n) < 0) inner.push(n);
-          });
-          left -= 1;
-          if (left === 0) start(inner);
-        });
-      });
-      return;
-    }
-
-    start(nodes);
+    log("解析到 " + items.length + " 项 · 类型=" + items.map(function (it) { return it.type || "?"; }).join(","));
+    collectNodeNames(items, function (nodes) {
+      log("节点数=" + nodes.length + " · 前 10 个=" + nodes.slice(0, 10).join(" | "));
+      start(nodes);
+    });
   });
 })();
