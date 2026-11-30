@@ -1,8 +1,8 @@
 # Loon 自动配置 - 此配置文件自动选择网络时延最低的节点，全程无需人工干预，完全自动化。
 # Date: 2026-11-30 22:49:37
 #
-# 脱敏版：MITM 证书私钥（ca-p12）与口令（ca-passphrase）已移除，
-# 使用前请先在 Loon 里重新生成 CA 证书并填回这两个字段。
+# 脱敏版：本文件不保存 MITM 证书私钥（ca-p12）与口令（ca-passphrase），
+# 请在 Loon 内生成/配置证书，不要把证书填回本文件后再提交。
 
 [General]
 ip-mode = v4-only
@@ -132,7 +132,7 @@ https://kelee.one/Tool/Loon/Lpx/Prevent_DNS_Leaks.lpx, policy=兜底后备策略
 https://kelee.one/Tool/Loon/Lpx/Node_detection_tool.lpx, enabled=true
 
 [Mitm]
-# 已脱敏：请用 Loon 重新生成 CA 后填入以下两项
+# 已脱敏：证书请只在 Loon 内配置，以下两项保持为空
 ca-p12 =
 ca-passphrase =
 hostname =
