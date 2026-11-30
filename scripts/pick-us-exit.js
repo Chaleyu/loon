@@ -56,7 +56,20 @@
     nodes = (nodes || []).filter(function (n) { return typeof n === "string" && n; });
 
     if (!nodes.length) {
-      $notification.post("AI 落地自动切换", "策略组「" + GROUP + "」不可用", "请检查配置里是否有该 select 策略组");
+      var groups = [];
+      try {
+        var cfg = JSON.parse($config.getConfig() || "{}");
+        groups = (cfg.all_policy_groups || []).map(function (g) {
+          return typeof g === "string" ? g : (g && (g.name || g.policyName));
+        }).filter(function (g) { return g; });
+      } catch (e) { groups = []; }
+      $notification.post(
+        "AI 落地自动切换",
+        "策略组「" + GROUP + "」不可用",
+        groups.length
+          ? "现有策略组：" + groups.slice(0, 6).join(" / ") + (groups.length > 6 ? " …" : "")
+          : "请先在配置 [Proxy Group] 添加：AI 出口 = select,美国节点"
+      );
       return $done();
     }
 
