@@ -1,0 +1,184 @@
+# AI 分流规则（Loon Remote Rule / 规则订阅）
+#
+# 用法：在 Loon 的 [Remote Rule] 中添加（policy 换成你的策略组名）：
+#   https://raw.githubusercontent.com/<USER>/<REPO>/main/rules/AI.lsr, policy=<策略组>, tag=AI, enabled=true
+#
+# 规则来源：fmz200/wool_scripts 的 Loon/rule/AI.list
+# https://github.com/fmz200/wool_scripts/blob/main/Loon/rule/AI.list
+# 数据版本：2026-11-28 02:10:00，去重后 124 条（DOMAIN 58 + DOMAIN-SUFFIX 62 + IP 2 + 逻辑 2）
+# 整理方式：按厂商分组，组内按 DOMAIN → DOMAIN-SUFFIX → IP-CIDR → IP-CIDR6 → 逻辑规则 排序，
+#           统一 AND 组合规则写法；相对上游的变化见下方「去重记录」。
+# 去重记录：删除被本文件同后缀覆盖的 4 条子域（DOMAIN,api.githubcopilot.com、DOMAIN,chat.mistral.ai、DOMAIN,console.mistral.ai、DOMAIN,api.x.ai）；
+#           deepmind.com 原在 Google.lsr，属 AI 服务，已移交本文件并升级为 DOMAIN-SUFFIX。
+# 版权归上游作者（lodepuly、fmz200）所有，本文件仅为格式重排的衍生版本。
+#
+# 收录标准（沿用上游）：国内直连不可用、必须走代理节点的 AI 服务。
+# 已排除：Trae、Manus、Cursor、JetBrains AI、Windsurf / Codeium / Devin、
+# Groq / OpenRouter / Cohere / Midjourney / ElevenLabs、Cloudflare AI Gateway，
+# 以及 App Store / iCloud / apple-relay 等 Apple 通用或区域策略域名。
+# 请不要把能直连的服务加进来，否则只会把本该直连的流量绕去代理。
+#
+# 说明：
+#   · 文件内不含 policy 字段，策略统一由 [Remote Rule] 的 policy= 参数指定；
+#   · IP 规则均带 no-resolve，域名不会为匹配 IP 规则额外做 DNS 查询；
+#   · OpenAI 段落末尾的 2 条 AND 组合规则需 Loon 3.1.7+（逻辑规则），老版本可整段删除；
+#   · 与 Google.lsr 的分工：AI 专属域名只收录在这里，Google.lsr 不重复收录；
+#     Google 的通配规则（googleapis.com、DOMAIN-KEYWORD,google）仍会覆盖部分条目，
+#     请在 [Remote Rule] 中把本订阅排在 Google 之前，Gemini 等才会命中 AI 策略。
+
+# >>> AI-RULES-BEGIN
+# ── OpenAI（ChatGPT / Sora） ──────────────────────────────
+DOMAIN,chatgpt.livekit.cloud
+DOMAIN,host.livekit.cloud
+DOMAIN,openai-api.arkoselabs.com
+DOMAIN,openai.com.cdn.cloudflare.net
+DOMAIN,openaiapi-site.azureedge.net
+DOMAIN,openaiassets.blob.core.windows.net
+DOMAIN,openaicom.imgix.net
+DOMAIN,openaicomproductionae4b.blob.core.windows.net
+DOMAIN,production-openaicom-storage.azureedge.net
+
+DOMAIN-SUFFIX,chat.com
+DOMAIN-SUFFIX,chatgpt.com
+DOMAIN-SUFFIX,oaistatic.com
+DOMAIN-SUFFIX,oaistatsig.com
+DOMAIN-SUFFIX,oaiusercontent.com
+DOMAIN-SUFFIX,openai.com
+DOMAIN-SUFFIX,openai.org
+DOMAIN-SUFFIX,sora.com
+DOMAIN-SUFFIX,turn.livekit.cloud
+
+# 组合规则：仅命中 Azure / Azure Front Door 上 OpenAI 专用子域，避免整段 CDN 走代理
+AND,((DOMAIN-KEYWORD,chatgpt-async-webps-prod-),(DOMAIN-SUFFIX,webpubsub.azure.com))
+AND,((DOMAIN-KEYWORD,openaicom-api-),(DOMAIN-SUFFIX,azurefd.net))
+
+# ── GitHub Copilot / Microsoft Copilot（大陆官方不可用，端点不稳） ────
+DOMAIN,copilot-proxy.githubusercontent.com
+DOMAIN,copilot-telemetry-service.githubusercontent.com
+DOMAIN,copilot-telemetry.githubusercontent.com
+DOMAIN,copilot-workspace.githubnext.com
+DOMAIN,copilot.microsoft.com
+DOMAIN,copilotprodattachments.blob.core.windows.net
+DOMAIN,production-copilot-host-westus.webpubsub.azure.com
+DOMAIN,sydney.bing.com
+
+DOMAIN-SUFFIX,copilot-stg.com
+DOMAIN-SUFFIX,copilot.cloud.microsoft
+DOMAIN-SUFFIX,copilot.com
+DOMAIN-SUFFIX,githubcopilot.com
+
+# ── Google Gemini / NotebookLM / DeepMind / Antigravity ──
+DOMAIN,ai.google.dev
+DOMAIN,aicode.googleapis.com
+DOMAIN,aida.googleapis.com
+DOMAIN,aisandbox-pa.googleapis.com
+DOMAIN,aistudio.google.com
+DOMAIN,alkalicore-pa.clients6.google.com
+DOMAIN,alkalimakersuite-pa.clients6.google.com
+DOMAIN,antigravity-pa.googleapis.com
+DOMAIN,antigravity.googleapis.com
+DOMAIN,appsgenaiserver-pa.clients6.google.com
+DOMAIN,appsgenaiserver-pa.googleapis.com
+DOMAIN,bard.google.com
+DOMAIN,cloudaicompanion.googleapis.com
+DOMAIN,cloudcode-pa.googleapis.com
+DOMAIN,daily-cloudcode-pa.googleapis.com
+DOMAIN,deepmind.google
+DOMAIN,geller-pa.googleapis.com
+DOMAIN,gemini.google.com
+DOMAIN,geminiweb-pa.clients6.google.com
+DOMAIN,generativeai.google
+DOMAIN,generativelanguage.googleapis.com
+DOMAIN,jules.google.com
+DOMAIN,makersuite.google.com
+DOMAIN,notebooklm-pa.googleapis.com
+DOMAIN,notebooklm.google.com
+DOMAIN,notebooklm.googleapis.com
+DOMAIN,proactivebackend-pa.googleapis.com
+DOMAIN,robinfrontend-pa.googleapis.com
+DOMAIN,webchannel-alkalimakersuite-pa.clients6.google.com
+
+DOMAIN-SUFFIX,ai.studio
+DOMAIN-SUFFIX,antigravity-unleash.goog
+DOMAIN-SUFFIX,antigravity.google
+DOMAIN-SUFFIX,deepmind.com
+DOMAIN-SUFFIX,flow.google
+DOMAIN-SUFFIX,gemini.google
+DOMAIN-SUFFIX,gemma.ai
+DOMAIN-SUFFIX,jules.google
+DOMAIN-SUFFIX,labs.google
+DOMAIN-SUFFIX,notebooklm.google
+DOMAIN-SUFFIX,opal.google
+DOMAIN-SUFFIX,stitch.withgoogle.com
+
+# ── Anthropic Claude（含 API 与 Claude Code） ───────────────
+DOMAIN,anthropic-com.ghost.io
+DOMAIN,anthropic.auth0.com
+DOMAIN,anthropic.com.cdn.cloudflare.net
+DOMAIN,servd-anthropic-website.b-cdn.net
+
+DOMAIN-SUFFIX,ant.dev
+DOMAIN-SUFFIX,anthropic.com
+DOMAIN-SUFFIX,anthropic.team
+DOMAIN-SUFFIX,antspace.dev
+DOMAIN-SUFFIX,clau.de
+DOMAIN-SUFFIX,claude.ai
+DOMAIN-SUFFIX,claude.app
+DOMAIN-SUFFIX,claude.com
+DOMAIN-SUFFIX,claude.dev
+DOMAIN-SUFFIX,claude.new
+DOMAIN-SUFFIX,claude.site
+DOMAIN-SUFFIX,claudemcpclient.com
+DOMAIN-SUFFIX,claudemcpcontent.com
+DOMAIN-SUFFIX,claudepages.dev
+DOMAIN-SUFFIX,claudeusercontent.com
+
+IP-CIDR,160.79.104.0/21,no-resolve
+IP-CIDR6,2607:6bc0::/32,no-resolve
+
+# ── Meta AI / Muse（Meta 系站点被墙） ──────────────────────────
+DOMAIN,ar-genai.graph.meta.com
+DOMAIN,genai-hatch-realtime.facebook.com
+DOMAIN,hatch.ecto1.ai
+DOMAIN,imagine.meta.com
+DOMAIN,meta-ai-realtime.facebook.com
+DOMAIN,node.hatch.one
+
+DOMAIN-SUFFIX,customer.prod.willow606.com
+DOMAIN-SUFFIX,meta.ai
+DOMAIN-SUFFIX,metaaiusercontent.com
+DOMAIN-SUFFIX,metaaivm.com
+DOMAIN-SUFFIX,muse.ai
+
+# ── Perplexity AI ───────────────────────────────────────
+DOMAIN,ppl-ai-file-upload.s3.amazonaws.com
+DOMAIN,pplx-res.cloudinary.com
+
+DOMAIN-SUFFIX,perplexity.ai
+DOMAIN-SUFFIX,perplexity.com
+DOMAIN-SUFFIX,pplx.ai
+
+# ── Mistral AI ──────────────────────────────────────────
+DOMAIN-SUFFIX,mistral.ai
+
+# ── Grok / xAI ──────────────────────────────────────────
+DOMAIN-SUFFIX,grok.com
+DOMAIN-SUFFIX,grok.x.com
+DOMAIN-SUFFIX,grokbot.com
+DOMAIN-SUFFIX,grokcli.io
+DOMAIN-SUFFIX,grokipedia.com
+DOMAIN-SUFFIX,grokusercontent.com
+DOMAIN-SUFFIX,x.ai
+
+# ── Poe ─────────────────────────────────────────────────
+DOMAIN-SUFFIX,poe.com
+DOMAIN-SUFFIX,poecdn.net
+
+# ── Hugging Face ────────────────────────────────────────
+DOMAIN-SUFFIX,hf.co
+DOMAIN-SUFFIX,hf.space
+DOMAIN-SUFFIX,huggingface.co
+
+# ── Cerebras ────────────────────────────────────────────
+DOMAIN-SUFFIX,cerebras.ai
+# <<< AI-RULES-END

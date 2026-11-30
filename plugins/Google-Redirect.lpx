@@ -1,0 +1,20 @@
+#!name = Google 重定向
+#!desc = 区域 Google 域名跳转 .com、定位接口拦截、转发头清理；分流规则见 Rule/Google.lsr
+#!author = chale
+#!date = 2026-11-30
+#!system = iOS,iPadOS,macOS
+#!tag = Google,隐私
+#!type = normal
+#!loon_version = 3.5.1(978)
+
+#[Remote Rule]
+#https://raw.githubusercontent.com/<USER>/<REPO>/main/Rule/Google.lsr, policy=PROXY, tag=Google, enabled=true
+
+[Mitm]
+hostname = www.googleapis.com,maps.googleapis.com,*.google.com.hk,*.google.cn,*.google.co.jp
+
+[Rewrite]
+request if ${url} ~= /^https?:\/\/www\.google\.(?:cn|co\.jp|com\.hk)(?:\/(.*))?$/i as urlMatch then redirect(302, "https://www.google.com/${urlMatch.1}")
+request if ${url} ~= /^https:\/\/www\.googleapis\.com\/geolocation\// then reject(403, "location probe blocked")
+request if ${url} ~= /^https:\/\/maps\.googleapis\.com\/maps\/api\/geocode\// then reject(403, "geocode blocked")
+request if ${url} ~= /^https:\/\/(?:[a-z0-9-]+\.)*(?:googleapis\.com|google\.com)\//i then request.header.del(["X-Forwarded-For", "X-Real-IP", "CF-Connecting-IP", "True-Client-IP", "Forwarded"])

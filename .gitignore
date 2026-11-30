@@ -1,0 +1,10 @@
+# macOS
+.DS_Store
+
+# 个人配置：含 MITM 证书私钥与口令，不要公开
+*.lcf
+
+# 编辑器/临时文件
+*.swp
+.idea/
+.vscode/
