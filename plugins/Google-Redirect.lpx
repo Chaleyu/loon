@@ -1,7 +1,7 @@
 #!name = Google 重定向
-#!desc = 区域 Google 域名跳转 .com、定位接口拦截、转发头清理；分流规则见 Rule/Google.lsr
+#!desc = 区域 Google 域名跳转 .com、定位接口拦截、转发头清理；定时把「AI 出口」切到实测美国节点；附节点落地查询
 #!author = chale
-#!date = 2026-11-30
+#!date = 2026-12-01
 #!system = iOS,iPadOS,macOS
 #!tag = Google,隐私
 #!type = normal
@@ -18,3 +18,9 @@ request if ${url} ~= /^https?:\/\/www\.google\.(?:cn|co\.jp|com\.hk)(?:\/(.*))?$
 request if ${url} ~= /^https:\/\/www\.googleapis\.com\/geolocation\// then reject(403, "location probe blocked")
 request if ${url} ~= /^https:\/\/maps\.googleapis\.com\/maps\/api\/geocode\// then reject(403, "geocode blocked")
 request if ${url} ~= /^https:\/\/(?:[a-z0-9-]+\.)*(?:googleapis\.com|google\.com)\//i then request.header.del(["X-Forwarded-For", "X-Real-IP", "CF-Connecting-IP", "True-Client-IP", "Forwarded"])
+
+[Script]
+# 每 6 小时校准一次「AI 出口」：逐个测试节点真实落地，切到美国出口
+cron "0 */6 * * *" script-path = https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/pick-us-exit.js, timeout = 300, tag = AI 落地自动切换
+# 策略页长按节点 -> 节点落地查询（查看该节点出口 IP / 地区）
+generic script-path = https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/show-node-exit.js, timeout = 20, tag = 节点落地查询

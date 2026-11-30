@@ -51,6 +51,7 @@ bypass-tun = 10.0.0.0/8,100.64.0.0/10,127.0.0.0/8,169.254.0.0/16,172.16.0.0/12,1
 日本手动策略 = select,日本节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Japan.png
 韩国手动策略 = select,韩国节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Korea.png
 美国手动策略 = select,美国节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/United_States.png
+AI 出口 = select,美国节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/United_States.png
 游戏手动策略 = select,游戏节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Game.png
 全球手动策略 = select,全球节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Global.png
 # --------------------------------
@@ -71,15 +72,17 @@ bypass-tun = 10.0.0.0/8,100.64.0.0/10,127.0.0.0/8,169.254.0.0/16,172.16.0.0/12,1
 # 当配置文件中存在有效的策略组时，内置的PROXY策略组将不再允许被调用，仅可使用用户配置的策略组
 # 配置文件已自带远程GEOIP, cn, DIRECT规则，请勿在此添加
 # 请勿修改远程CN REGION规则的排序甚至删除
+# 落地自动切换：测速请求固定走「AI 出口」当前选中的节点
+DOMAIN,ipinfo.io,AI 出口
+DOMAIN,ipapi.co,AI 出口
 FINAL,兜底后备策略
 
 [Remote Rule]
 # 自维护规则：AI 必须排在 Google 之前。
-# 两条订阅必须指向同一个「确认出口在美国」的策略组，否则 Antigravity 的地区校验会因出口
-# 不一致报 400 "User location is not supported"。本配置用 美国时延优选（实测出口在美国）。
-# 如果该组里有节点的实际出口不在美国，改用 美国手动策略 并手动选一个确认是美国出口的节点。
-https://raw.githubusercontent.com/Chaleyu/loon/main/rules/AI.lsr, policy=美国时延优选, tag=AI, enabled=true
-https://raw.githubusercontent.com/Chaleyu/loon/main/rules/Google.lsr, policy=美国时延优选, tag=Google, enabled=true
+# 两条订阅都指向「AI 出口」：该组由 Google-Redirect 插件里的 cron 脚本定时校准，
+# 自动切到实测落地美国的节点，避免 Antigravity 因混合出口报 400 "User location is not supported"。
+https://raw.githubusercontent.com/Chaleyu/loon/main/rules/AI.lsr, policy=AI 出口, tag=AI, enabled=true
+https://raw.githubusercontent.com/Chaleyu/loon/main/rules/Google.lsr, policy=AI 出口, tag=Google, enabled=true
 https://rule.kelee.one/Loon/Telegram.lsr, policy=兜底后备策略, tag=Telegram, enabled=true
 https://kelee.one/Tool/Loon/Lsr/SpeedtestInternational.lsr, policy=兜底后备策略, tag=Speedtest Intl, enabled=true
 https://kelee.one/Tool/Loon/Lsr/LAN_SPLITTER.lsr, policy=DIRECT, tag=LAN, enabled=true
