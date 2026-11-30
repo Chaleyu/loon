@@ -1,5 +1,5 @@
 #!name = Google 重定向
-#!desc = 区域 Google 域名跳转 .com、定位接口拦截、转发头清理；定时把「AI 出口」切到实测美国节点；附节点落地查询
+#!desc = 区域 Google 域名跳转 .com、定位接口拦截、转发头清理；定时把「AI 出口」切到实测美国节点；附节点入口/落地查询
 #!author = chale
 #!date = 2026-12-01
 #!system = iOS,iPadOS,macOS
@@ -24,5 +24,5 @@ request if ${url} ~= /^https:\/\/(?:[a-z0-9-]+\.)*(?:googleapis\.com|google\.com
 cron "0 */6 * * *" then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/pick-us-exit.js") with tag="AI 落地自动切换", timeout=300
 # 手动触发一次校准（远程 URL）
 generic then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/pick-us-exit.js") with tag="AI 落地自动切换（手动）", timeout=300
-# 策略页长按节点 -> 节点落地查询（远程 URL）
+# 策略页长按节点 -> 节点入口/落地查询（远程 URL）
 generic then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/show-node-exit.js") with tag="节点落地查询", img_url="location.fill.viewfinder.system", timeout=20
