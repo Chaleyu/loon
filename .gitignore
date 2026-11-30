@@ -5,6 +5,10 @@
 *.lcf
 !Loon_Auto_Select_Config.lcf
 
+# 扫描工具的临时目录（mihomo 二进制、含节点密码的配置）
+.tools/
+scripts/.scan/
+
 # 编辑器/临时文件
 *.swp
 .idea/
