@@ -28,6 +28,12 @@
     return String(s === undefined || s === null ? "" : s).replace(/[\s\u3000]+/g, "").toLowerCase();
   }
 
+  function log(msg) {
+    try {
+      console.log("[AI落地] " + (typeof msg === "string" ? msg : JSON.stringify(msg)));
+    } catch (e) {}
+  }
+
   function parse(text) {
     try { return JSON.parse(text || "null"); } catch (e) { return null; }
   }
@@ -102,8 +108,11 @@
   }
 
   var names = groupNames();
+  log("启动 · 策略组总数=" + names.length + " · 列表=" + names.join(" | "));
   var groupName = resolveName(GROUP, names);
+  log("目标组=" + GROUP + " · 匹配到=" + (groupName || "无"));
   if (!groupName) {
+    log("未找到目标策略组，退出");
     $notification.post(
       "AI 落地自动切换",
       "策略组「" + GROUP + "」不存在",
@@ -119,6 +128,7 @@
 
   function start(nodes) {
     if (!nodes.length) {
+      log("没有可用节点，退出");
       $notification.post(
         "AI 落地自动切换",
         "策略组「" + groupName + "」没有可用节点",
@@ -151,6 +161,7 @@
       var warn = sameIp ? " · ⚠️ 出口 IP 相同，检查 ipinfo.io 规则是否生效" : "";
       var groupHint = groupName === GROUP ? "" : " · 组名 " + groupName;
       us.sort(function (a, b) { return a.ms - b.ms; });
+      log("结束：检测=" + tested + "/" + nodes.length + " · 美国=" + us.length + " · 其他=" + other.join(",") + " · 切换失败=" + switchFail + " · 同IP=" + sameIp);
 
       if (us.length) {
         var best = us[0];
@@ -185,12 +196,14 @@
       var name = nodes[index++];
       var changed = false;
       try { changed = $config.setSelectPolicy(groupName, name); } catch (e) { changed = false; }
+      log("切换 " + name + " => " + changed);
       if (!changed) { switchFail++; return next(); }
 
       setTimeout(function () {
         probe(0, function (country, ms, data) {
           tested++;
           var ip = ipOf(data);
+          log("结果 " + name + " => " + (country || "FAIL") + " " + (ms || 0) + "ms " + (ip || ""));
           if (ip) ips[ip] = (ips[ip] || 0) + 1;
           storeMerge(name, {
             ip: ip || "",
@@ -214,10 +227,12 @@
   }
 
   $config.getSubPolicies(groupName, function (text) {
+    log("getSubPolicies 原始返回=" + String(text || "(空)").slice(0, 600));
     var nodes = parse(text || "[]");
     nodes = (nodes || []).filter(function (n) { return typeof n === "string" && n; });
 
     if (!nodes.length) {
+      log("节点为空，退出");
       $notification.post(
         "AI 落地自动切换",
         "策略组「" + groupName + "」没有可用节点",
@@ -228,8 +243,10 @@
     }
 
     // 如果返回的是子策略组名（嵌套），展开一层
+    log("节点数=" + nodes.length + " · 前 10 个=" + nodes.slice(0, 10).join(" | "));
     var nested = nodes.filter(function (n) { return names.indexOf(n) >= 0; });
     if (nested.length === nodes.length) {
+      log("返回的是子策略组，展开一层：" + nested.join(" | "));
       var inner = [];
       var left = nested.length;
       nested.forEach(function (g) {
