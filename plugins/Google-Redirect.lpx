@@ -5,7 +5,7 @@
 #!system = iOS,iPadOS,macOS
 #!tag = Google,隐私
 #!type = normal
-#!loon_version = 3.5.1(978)
+#!loon_version = 3.5.1(983)
 
 #[Remote Rule]
 #https://raw.githubusercontent.com/<USER>/<REPO>/main/Rule/Google.lsr, policy=PROXY, tag=Google, enabled=true
@@ -21,8 +21,8 @@ request if ${url} ~= /^https:\/\/(?:[a-z0-9-]+\.)*(?:googleapis\.com|google\.com
 
 [Script]
 # 每 6 小时校准一次「AI 出口」：逐个测试节点真实落地，切到美国出口（远程 URL）
-cron "0 */6 * * *" script-path = https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/pick-us-exit.js, timeout = 300, tag = AI 落地自动切换
+cron "0 */6 * * *" then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/pick-us-exit.js") with tag="AI 落地自动切换", timeout=300
 # 手动触发一次校准（远程 URL）
-generic script-path = https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/pick-us-exit.js, timeout = 300, tag = AI 落地自动切换（手动）
+generic then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/pick-us-exit.js") with tag="AI 落地自动切换（手动）", timeout=300
 # 策略页长按节点 -> 节点落地查询（远程 URL）
-generic script-path = https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/show-node-exit.js, timeout = 20, tag = 节点落地查询
+generic then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/show-node-exit.js") with tag="节点落地查询", img_url="location.fill.viewfinder.system", timeout=20
