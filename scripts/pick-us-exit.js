@@ -9,6 +9,8 @@
  *
  * 逻辑：枚举策略组里的节点 -> 逐个切换 -> 请求出口信息 -> 记录 country=US ->
  *       最后切到延迟最低的美国节点；一个都没测到则恢复原选择并通知。
+ * 组名做了空白/全角空格归一化匹配，兼容「AI 出口」「AI出口」「AI　出口」等写法；
+ * 如果策略组引用的是子策略组，会自动展开一层。
  * 作者：chale
  */
 (function () {
@@ -22,28 +24,53 @@
     "https://ipapi.co/json/?t="
   ];
 
+  function norm(s) {
+    return String(s === undefined || s === null ? "" : s).replace(/[\s\u3000]+/g, "").toLowerCase();
+  }
+
+  function parse(text) {
+    try { return JSON.parse(text || "null"); } catch (e) { return null; }
+  }
+
+  function groupNames() {
+    var names = [];
+    try {
+      var cfg = parse($config.getConfig() || "{}") || {};
+      names = (cfg.all_policy_groups || []).map(function (g) {
+        if (typeof g === "string") return g;
+        return g && (g.name || g.policyName || g.title || g.groupName);
+      }).filter(function (v) { return v; });
+    } catch (e) { names = []; }
+    return names;
+  }
+
+  function resolveName(target, names) {
+    if (names.indexOf(target) >= 0) return target;
+    var t = norm(target);
+    for (var i = 0; i < names.length; i++) {
+      if (norm(names[i]) === t) return names[i];
+    }
+    return null;
+  }
+
   function countryOf(text) {
-    var d = null;
-    try { d = JSON.parse(text); } catch (e) { return null; }
+    var d = parse(text);
     if (!d || typeof d !== "object") return null;
     return d.country || d.country_code || null;
   }
 
   function ipOf(text) {
-    var d = null;
-    try { d = JSON.parse(text); } catch (e) { return null; }
+    var d = parse(text);
     return (d && (d.ip || d.query)) || null;
   }
 
   function cityOf(text) {
-    var d = null;
-    try { d = JSON.parse(text); } catch (e) { return ""; }
+    var d = parse(text);
     return (d && (d.city || d.region)) || "";
   }
 
   function orgOf(text) {
-    var d = null;
-    try { d = JSON.parse(text); } catch (e) { return ""; }
+    var d = parse(text);
     if (!d) return "";
     var asn = d.asn ? (/^AS/i.test(String(d.asn)) ? String(d.asn) : "AS" + d.asn) : "";
     var org = d.org || d.organization || d.isp || d.asn_organization || "";
@@ -54,7 +81,7 @@
   function storeMerge(name, patch) {
     if (typeof $persistentStore === "undefined") return;
     var all = {};
-    try { all = JSON.parse($persistentStore.read(STORE) || "{}") || {}; } catch (e) { all = {}; }
+    try { all = parse($persistentStore.read(STORE) || "{}") || {}; } catch (e) { all = {}; }
     var old = all[name] || {};
     for (var k in patch) { if (Object.prototype.hasOwnProperty.call(patch, k)) old[k] = patch[k]; }
     all[name] = old;
@@ -74,35 +101,36 @@
     return $done();
   }
 
+  var names = groupNames();
+  var groupName = resolveName(GROUP, names);
+  if (!groupName) {
+    $notification.post(
+      "AI 落地自动切换",
+      "策略组「" + GROUP + "」不存在",
+      names.length
+        ? "现有策略组：" + names.slice(0, 8).join(" / ") + (names.length > 8 ? " …" : "")
+        : "请先在配置 [Proxy Group] 添加：AI 出口 = select,美国节点"
+    );
+    return $done();
+  }
+
   var original = null;
-  try { original = $config.getSelectedPolicy(GROUP); } catch (e) { original = null; }
+  try { original = $config.getSelectedPolicy(groupName); } catch (e) { original = null; }
 
-  $config.getSubPolicies(GROUP, function (text) {
-    var nodes = [];
-    try { nodes = JSON.parse(text || "[]"); } catch (e) { nodes = []; }
-    nodes = (nodes || []).filter(function (n) { return typeof n === "string" && n; });
-
+  function start(nodes) {
     if (!nodes.length) {
-      var groups = [];
-      try {
-        var cfg = JSON.parse($config.getConfig() || "{}");
-        groups = (cfg.all_policy_groups || []).map(function (g) {
-          return typeof g === "string" ? g : (g && (g.name || g.policyName));
-        }).filter(function (g) { return g; });
-      } catch (e) { groups = []; }
       $notification.post(
         "AI 落地自动切换",
-        "策略组「" + GROUP + "」不可用",
-        groups.length
-          ? "现有策略组：" + groups.slice(0, 6).join(" / ") + (groups.length > 6 ? " …" : "")
-          : "请先在配置 [Proxy Group] 添加：AI 出口 = select,美国节点"
+        "策略组「" + groupName + "」没有可用节点",
+        "现有策略组：" + names.slice(0, 6).join(" / ")
       );
       return $done();
     }
 
-    var start = Date.now();
+    var startTime = Date.now();
     var index = 0;
     var tested = 0;
+    var switchFail = 0;
     var us = [];
     var other = [];
     var ips = {};
@@ -121,35 +149,43 @@
     function finish() {
       var sameIp = tested > 2 && Object.keys(ips).length === 1;
       var warn = sameIp ? " · ⚠️ 出口 IP 相同，检查 ipinfo.io 规则是否生效" : "";
+      var groupHint = groupName === GROUP ? "" : " · 组名 " + groupName;
       us.sort(function (a, b) { return a.ms - b.ms; });
+
       if (us.length) {
         var best = us[0];
-        $config.setSelectPolicy(GROUP, best.name);
+        $config.setSelectPolicy(groupName, best.name);
         $notification.post(
           "AI 落地自动切换",
           "已选中 " + best.name,
           "US " + best.city + " · " + best.ms + "ms · 检测 " + tested + "/" + nodes.length +
-          (other.length ? " · 非美 " + other.length : "") + warn
+          (other.length ? " · 非美 " + other.length : "") + warn + groupHint
+        );
+      } else if (!tested && switchFail) {
+        $notification.post(
+          "AI 落地自动切换",
+          "无法切换节点",
+          "策略组「" + groupName + "」的选项可能不是节点（而是子策略组），请把它改成 select,美国节点"
         );
       } else {
-        if (original) $config.setSelectPolicy(GROUP, original);
+        if (original) $config.setSelectPolicy(groupName, original);
         $notification.post(
           "AI 落地自动切换",
           "本轮没测到美国节点",
           "已恢复「" + (original || "原选择") + "」· 检测 " + tested + "/" + nodes.length +
-          (other.length ? " · 其他地区 " + other.slice(0, 5).join(",") : "")
+          (other.length ? " · 其他地区 " + other.slice(0, 5).join(",") : "") + warn
         );
       }
       $done();
     }
 
     function next() {
-      if (index >= nodes.length || Date.now() - start > MAX_MS) return finish();
+      if (index >= nodes.length || Date.now() - startTime > MAX_MS) return finish();
 
       var name = nodes[index++];
       var changed = false;
-      try { changed = $config.setSelectPolicy(GROUP, name); } catch (e) { changed = false; }
-      if (!changed) return next();
+      try { changed = $config.setSelectPolicy(groupName, name); } catch (e) { changed = false; }
+      if (!changed) { switchFail++; return next(); }
 
       setTimeout(function () {
         probe(0, function (country, ms, data) {
@@ -175,5 +211,40 @@
     }
 
     next();
+  }
+
+  $config.getSubPolicies(groupName, function (text) {
+    var nodes = parse(text || "[]");
+    nodes = (nodes || []).filter(function (n) { return typeof n === "string" && n; });
+
+    if (!nodes.length) {
+      $notification.post(
+        "AI 落地自动切换",
+        "策略组「" + groupName + "」没有可用节点",
+        "getSubPolicies 返回：" + String(text || "空").slice(0, 60) +
+        " · 现有策略组：" + names.slice(0, 6).join(" / ")
+      );
+      return $done();
+    }
+
+    // 如果返回的是子策略组名（嵌套），展开一层
+    var nested = nodes.filter(function (n) { return names.indexOf(n) >= 0; });
+    if (nested.length === nodes.length) {
+      var inner = [];
+      var left = nested.length;
+      nested.forEach(function (g) {
+        $config.getSubPolicies(g, function (t2) {
+          var arr = parse(t2 || "[]") || [];
+          arr.forEach(function (n) {
+            if (typeof n === "string" && n && inner.indexOf(n) < 0) inner.push(n);
+          });
+          left -= 1;
+          if (left === 0) start(inner);
+        });
+      });
+      return;
+    }
+
+    start(nodes);
   });
 })();
