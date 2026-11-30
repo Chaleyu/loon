@@ -10,6 +10,7 @@
 | `rules/Google.lsr` | Google 分流 | 714 条 |
 | `plugins/Google-Redirect.lpx` | 区域 Google 域名跳转、定位接口拦截、转发头清理 | — |
 | `Google-Location-Guard.lpx` | Google 位置防护插件（自带一套 Google 规则） | 723 条内嵌 |
+| `Loon_Auto_Select_Config.example.lcf` | 脱敏配置模板（证书需自行生成） | — |
 
 ## 订阅规则
 
@@ -30,6 +31,16 @@ https://raw.githubusercontent.com/Chaleyu/loon/main/rules/Google.lsr, policy=兜
 
 > **AI 必须排在 Google 之前。** Google 的 `google.com`、`googleapis.com`、`DOMAIN-KEYWORD,google` 等通配规则天然包含 Gemini / NotebookLM / Antigravity 等子域；顺序靠后时，这些域名会先命中 Google 策略，AI 规则等于失效。
 
+## 配置模板
+
+`Loon_Auto_Select_Config.example.lcf` 是本地配置的脱敏版：
+
+- `[Mitm]` 的 `ca-p12` / `ca-passphrase` 已清空（原文件是证书私钥与口令，不能公开）；
+- `[Remote Rule]` 已按 **AI → Google** 的顺序接入本仓库规则，并替换掉原先指向 kelee 的 AI 订阅；
+- 策略组、插件、`[General]` 等其余设置与本地文件一致。
+
+用法：下载后在 Loon 里重新生成 CA 证书，把新的 `ca-p12` / `ca-passphrase` 填回 `[Mitm]`，再导入。
+
 ## 维护方式
 
 - 按厂商分组，组内按 `DOMAIN` → `DOMAIN-SUFFIX` → `IP-CIDR` → `IP-CIDR6` → 逻辑规则 排序；
@@ -47,4 +58,4 @@ https://raw.githubusercontent.com/Chaleyu/loon/main/rules/Google.lsr, policy=兜
 
 ## 不包含
 
-个人配置文件 `Loon_Auto_Select_Config.lcf` 含 MITM 证书私钥与口令，**未纳入本仓库**（已在 `.gitignore` 中忽略）。
+真正在用的 `Loon_Auto_Select_Config.lcf` 仍有 MITM 证书私钥，**未纳入本仓库**（`.gitignore` 中忽略 `*.lcf`，仅放行 `*.example.lcf` 模板）。
