@@ -16,6 +16,8 @@
 (function () {
   var GROUP = "AI 出口";
   var STORE = "node_landing";
+  var OPT = (typeof $argument === "object" && $argument !== null) ? $argument : {};
+  var SKIP_BAD = OPT.skip_bad === true || String(OPT.skip_bad) === "true";
   var MAX_MS = 240 * 1000;      // 整轮时间预算
   var HTTP_TIMEOUT = 6000;      // 毫秒
   var ENDPOINTS = [
@@ -99,6 +101,12 @@
     try { $persistentStore.write(JSON.stringify(all), STORE); } catch (e) {}
   }
 
+  function readStore() {
+    var all = {};
+    try { all = parse($persistentStore.read(STORE) || "{}") || {}; } catch (e) { all = {}; }
+    return all;
+  }
+
   if (typeof $config === "undefined" || typeof $config.getSubPolicies !== "function") {
     if (typeof $notification !== "undefined") {
       $notification.post("AI 落地自动切换", "脚本 API 不可用", "当前 Loon 版本不支持 $config，请升级");
@@ -166,7 +174,20 @@
     });
   }
 
-  function start(nodes) {
+  function start(allNodes) {
+    var nodes = allNodes;
+    var skipped = 0;
+    if (SKIP_BAD) {
+      var history = readStore();
+      nodes = nodes.filter(function (n) {
+        var e = history[n];
+        if (e && Number(e.skipUntil || 0) > Date.now()) { skipped += 1; return false; }
+        return true;
+      });
+      log("跳过开关=开 · 跳过 " + skipped + " 个（24h 内连续失败/非美国）");
+    } else {
+      log("跳过开关=关 · 全量测试");
+    }
     if (!nodes.length) {
       log("没有可用节点，退出");
       $notification.post(
@@ -215,14 +236,15 @@
           "AI 落地自动切换",
           "已选中 " + best.name,
           "US " + best.city + " · " + best.ms + "ms · 检测 " + tested + "/" + nodes.length +
-          (other.length ? " · 非美 " + other.length : "") + warn
+          (other.length ? " · 非美 " + other.length : "") + (skipped ? " · 跳过 " + skipped : "") + warn
         );
       } else {
         $notification.post(
           "AI 落地自动切换",
           "本轮没测到美国节点",
           "保留当前「" + (original || "原选择") + "」· 检测 " + tested + "/" + nodes.length +
-          " · 失败 " + failed + (other.length ? " · 其他地区 " + other.slice(0, 5).join(",") : "")
+          " · 失败 " + failed + (skipped ? " · 跳过 " + skipped : "") +
+          (other.length ? " · 其他地区 " + other.slice(0, 5).join(",") : "")
         );
       }
       $done();
@@ -239,12 +261,19 @@
         if (!country) failed++;
         log("结果 " + name + " => " + (country || "FAIL") + " " + ms + "ms " + (ip || "") +
           (err ? " · " + String(err).slice(0, 60) : ""));
+        var prev = readStore()[name] || {};
+        var failStreak = country ? 0 : (Number(prev.failStreak || 0) + 1);
+        var nonUsStreak = country ? (country === "US" ? 0 : Number(prev.nonUsStreak || 0) + 1) : 0;
+        var skipUntil = (failStreak >= 2 || nonUsStreak >= 2) ? Date.now() + 24 * 3600 * 1000 : 0;
         storeMerge(name, {
           ip: ip || "",
           country: country || "",
           city: cityOf(data),
           org: orgOf(data),
           ms: ms,
+          failStreak: failStreak,
+          nonUsStreak: nonUsStreak,
+          skipUntil: skipUntil,
           ts: Date.now()
         });
         if (country === "US") {

@@ -10,6 +10,9 @@
 #[Remote Rule]
 #https://raw.githubusercontent.com/<USER>/<REPO>/main/Rule/Google.lsr, policy=PROXY, tag=Google, enabled=true
 
+[Argument]
+skip_bad = switch,false,type=boolean,tag=跳过持续失败节点,desc=开启后：连续 2 轮失败或非美国的节点，24 小时内不再测试
+
 [Mitm]
 hostname = www.googleapis.com,maps.googleapis.com,*.google.com.hk,*.google.cn,*.google.co.jp
 
@@ -21,8 +24,8 @@ request if ${url} ~= /^https:\/\/(?:[a-z0-9-]+\.)*(?:googleapis\.com|google\.com
 
 [Script]
 # 每 6 小时校准一次「AI 出口」：逐个测试节点真实落地，切到美国出口（远程 URL）
-cron "0 */6 * * *" then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/pick-us-exit.js?v=20261201-2") with tag="AI 落地自动切换", timeout=300
+cron "0 */6 * * *" then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/pick-us-exit.js?v=20261201-3", {${skip_bad}}) with tag="AI 落地自动切换", timeout=300
 # 策略页长按节点 -> 节点入口/落地查询（远程 URL）
-generic then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/show-node-exit.js?v=20261201-2") with tag="节点落地查询", img_url="location.fill.viewfinder.system", timeout=20
+generic then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/show-node-exit.js?v=20261201-3") with tag="节点落地查询", img_url="location.fill.viewfinder.system", timeout=20
 # 策略页长按节点 -> 地理位置查询（改自 KOP-XIAO geo_location.js）
-generic then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/geo-location.js?v=20261201-2") with tag="地理位置查询", img_url="location.circle.system", timeout=20
+generic then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/geo-location.js?v=20261201-3") with tag="地理位置查询", img_url="location.circle.system", timeout=20
