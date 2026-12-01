@@ -83,7 +83,7 @@
   }
 
   function get(url, callback) {
-    $httpClient.get({ url: url, timeout: 10, headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0" } }, function (err, resp, data) {
+    $httpClient.get({ url: url, timeout: 8000, headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0" } }, function (err, resp, data) {
       if (err) return callback(null);
       callback(parse(data));
     });

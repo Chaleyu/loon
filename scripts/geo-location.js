@@ -20,7 +20,7 @@
 
   $httpClient.get({
     url: "https://api.ip.sb/geoip?t=" + Date.now(),
-    timeout: 8,
+    timeout: 8000,
     headers: { "Accept": "application/json", "User-Agent": "Mozilla/5.0" }
   }, function (err, resp, data) {
     if (err) {

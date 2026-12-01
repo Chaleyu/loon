@@ -21,10 +21,10 @@ request if ${url} ~= /^https:\/\/(?:[a-z0-9-]+\.)*(?:googleapis\.com|google\.com
 
 [Script]
 # 每 6 小时校准一次「AI 出口」：逐个测试节点真实落地，切到美国出口（远程 URL）
-cron "0 */6 * * *" then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/pick-us-exit.js?v=20261201-1") with tag="AI 落地自动切换", timeout=300
+cron "0 */6 * * *" then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/pick-us-exit.js?v=20261201-2") with tag="AI 落地自动切换", timeout=300
 # 手动触发一次校准（远程 URL）
-generic then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/pick-us-exit.js?v=20261201-1") with tag="AI 落地自动切换（手动）", timeout=300
+generic then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/pick-us-exit.js?v=20261201-2") with tag="AI 落地自动切换（手动）", timeout=300
 # 策略页长按节点 -> 节点入口/落地查询（远程 URL）
-generic then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/show-node-exit.js?v=20261201-1") with tag="节点落地查询", img_url="location.fill.viewfinder.system", timeout=20
+generic then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/show-node-exit.js?v=20261201-2") with tag="节点落地查询", img_url="location.fill.viewfinder.system", timeout=20
 # 策略页长按节点 -> 地理位置查询（改自 KOP-XIAO geo_location.js）
-generic then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/geo-location.js?v=20261201-1") with tag="地理位置查询", img_url="location.circle.system", timeout=20
+generic then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/geo-location.js?v=20261201-2") with tag="地理位置查询", img_url="location.circle.system", timeout=20
