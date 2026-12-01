@@ -1,5 +1,5 @@
-#!name = Google 重定向 & AI 出口
-#!desc = 区域 Google 域名跳转 .com、定位接口拦截、转发头清理；每 2 小时校准「AI 出口」，自动切到实测落地美国的节点；附节点入口/落地与 IP 地理位置查询
+#!name = Google 重定向 & AI 出口优选
+#!desc = 区域 Google 域名跳转 .com、定位接口拦截、转发头清理；每 2 小时优选「AI 出口」，自动切到实测落地美国的节点；附节点入口/落地与 IP 地理位置查询
 #!author = chale
 #!date = 2026-12-01
 #!system = iOS,iPadOS,macOS
@@ -24,8 +24,8 @@ request if ${url} ~= /^https:\/\/(?:[a-z0-9-]+\.)*(?:googleapis\.com|google\.com
 
 [Script]
 # 每 2 小时校准一次「AI 出口」：逐个测试节点真实落地，切到美国出口（远程 URL）
-cron "0 */2 * * *" then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/pick-us-exit.js?v=20261201-3", {${skip_bad}}) with tag="AI 出口自动校准", timeout=300
+cron "0 */2 * * *" then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/ai-exit-optimize.js?v=20261201-4", {${skip_bad}}) with tag="AI 出口优选", timeout=300
 # 策略页长按节点 -> 节点入口/落地查询（远程 URL）
-generic then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/show-node-exit.js?v=20261201-3") with tag="节点入口/落地查询", img_url="location.fill.viewfinder.system", timeout=20
+generic then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/node-entrance-exit.js?v=20261201-4") with tag="节点入口/落地查询", img_url="location.fill.viewfinder.system", timeout=20
 # 策略页长按节点 -> 地理位置查询（改自 KOP-XIAO geo_location.js）
-generic then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/geo-location.js?v=20261201-3") with tag="地理位置查询", img_url="location.circle.system", timeout=20
+generic then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/geo-location.js?v=20261201-4") with tag="地理位置查询", img_url="location.circle.system", timeout=20

@@ -35,7 +35,7 @@
 
   function log(msg) {
     try {
-      console.log("[AI落地] " + (typeof msg === "string" ? msg : JSON.stringify(msg)));
+      console.log("[AI出口] " + (typeof msg === "string" ? msg : JSON.stringify(msg)));
     } catch (e) {}
   }
 
