@@ -4,7 +4,7 @@
  *   入口  <- $environment.params.nodeInfo.address
  *   节点名 <- $environment.params.node
  *   落地  <- 经当前节点请求 IP 库
- * 结果会合并写入 $persistentStore 的 node_landing，供 pick-us-exit.js 的校准结果对照
+ * 结果会合并写入 $persistentStore 的 node_landing，供 ai-exit-optimize.js 的优选结果对照
  * 运行方式：策略页长按某个节点 -> 节点落地查询
  * 作者：chale
  */
