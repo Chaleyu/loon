@@ -10,6 +10,9 @@
  *   1. 策略组：AI 出口 = select,美国节点
  *   2. 插件里挂 cron 触发（默认每 2 小时）
  *
+ * 双判据（strict_google，默认开启）：出口 IP 归属为 US 后，再请求 google.com 确认
+ *   没有被 302 到 google.com.hk（pref=hkredirect）；只有两项都通过才会被选中。
+ *
  * 组名做了空白/全角空格归一化匹配；如果策略组引用的是子策略组，会自动展开一层。
  * 作者：chale
  */
@@ -18,6 +21,7 @@
   var STORE = "node_landing";
   var OPT = (typeof $argument === "object" && $argument !== null) ? $argument : {};
   var SKIP_BAD = OPT.skip_bad === true || String(OPT.skip_bad) === "true";
+  var STRICT = OPT.strict_google === true || String(OPT.strict_google) === "true";
   var MAX_MS = 240 * 1000;      // 整轮时间预算
   var HTTP_TIMEOUT = 6000;      // 毫秒
   var ENDPOINTS = [
@@ -250,38 +254,80 @@
       $done();
     }
 
+    // 第二判据：从 Google 的视角确认地区（香港会 302 到 google.com.hk / pref=hkredirect）
+    function googleCheck(name, callback) {
+      var started = Date.now();
+      $httpClient.get({
+        url: "https://www.google.com/?t=" + Date.now(),
+        timeout: HTTP_TIMEOUT,
+        node: name,
+        "auto-redirect": false,
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+          "Accept": "text/html"
+        }
+      }, function (err, resp, data) {
+        if (err) return callback("ERR", Date.now() - started);
+        var loc = "";
+        try {
+          var h = (resp && resp.headers) || {};
+          loc = h.location || h.Location || "";
+        } catch (e) {}
+        if (loc) return callback(/hkredirect|google\.com\.hk/i.test(loc) ? "HK" : "OK", Date.now() - started);
+        var st = resp && (resp.status || resp.statusCode);
+        callback(st ? "OK" : "ERR", Date.now() - started);
+      });
+    }
+
+    function record(name, country, ms, data, err, google) {
+      tested++;
+      var ip = ipOf(data);
+      if (ip) ips[ip] = (ips[ip] || 0) + 1;
+      if (!country) failed++;
+
+      var ok = country === "US" && (!STRICT || google === "OK");
+      log("结果 " + name + " => " + (country || "FAIL") + " " + ms + "ms " + (ip || "") +
+        (google ? " · Google=" + google : "") + (err ? " · " + String(err).slice(0, 60) : ""));
+
+      var prev = readStore()[name] || {};
+      var failStreak = country ? 0 : (Number(prev.failStreak || 0) + 1);
+      var nonUsStreak = country ? (ok ? 0 : Number(prev.nonUsStreak || 0) + 1) : 0;
+      var skipUntil = (failStreak >= 2 || nonUsStreak >= 2) ? Date.now() + 24 * 3600 * 1000 : 0;
+
+      storeMerge(name, {
+        ip: ip || "",
+        country: country || "",
+        city: cityOf(data),
+        org: orgOf(data),
+        google: google || "",
+        ms: ms,
+        failStreak: failStreak,
+        nonUsStreak: nonUsStreak,
+        skipUntil: skipUntil,
+        ts: Date.now()
+      });
+
+      if (ok) {
+        us.push({ name: name, ms: ms, city: cityOf(data) });
+      } else if (country === "US" && google === "HK") {
+        other.push("US→HK");
+      } else if (country) {
+        other.push(country);
+      }
+      next();
+    }
+
     function next() {
       if (index >= nodes.length || Date.now() - startTime > MAX_MS) return finish();
 
       var name = nodes[index++];
       probe(0, name, function (country, ms, data, err) {
-        tested++;
-        var ip = ipOf(data);
-        if (ip) ips[ip] = (ips[ip] || 0) + 1;
-        if (!country) failed++;
-        log("结果 " + name + " => " + (country || "FAIL") + " " + ms + "ms " + (ip || "") +
-          (err ? " · " + String(err).slice(0, 60) : ""));
-        var prev = readStore()[name] || {};
-        var failStreak = country ? 0 : (Number(prev.failStreak || 0) + 1);
-        var nonUsStreak = country ? (country === "US" ? 0 : Number(prev.nonUsStreak || 0) + 1) : 0;
-        var skipUntil = (failStreak >= 2 || nonUsStreak >= 2) ? Date.now() + 24 * 3600 * 1000 : 0;
-        storeMerge(name, {
-          ip: ip || "",
-          country: country || "",
-          city: cityOf(data),
-          org: orgOf(data),
-          ms: ms,
-          failStreak: failStreak,
-          nonUsStreak: nonUsStreak,
-          skipUntil: skipUntil,
-          ts: Date.now()
-        });
-        if (country === "US") {
-          us.push({ name: name, ms: ms, city: cityOf(data) });
-        } else if (country) {
-          other.push(country);
+        if (country === "US" && STRICT) {
+          return googleCheck(name, function (g) {
+            record(name, country, ms, data, err, g);
+          });
         }
-        next();
+        record(name, country, ms, data, err, "");
       });
     }
 
