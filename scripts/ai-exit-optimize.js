@@ -23,6 +23,8 @@
   var OPT = (typeof $argument === "object" && $argument !== null) ? $argument : {};
   var SKIP_BAD = OPT.skip_bad === true || String(OPT.skip_bad) === "true";
   var STRICT = OPT.strict_google === true || String(OPT.strict_google) === "true";
+  var SKIP_HOURS = Number(OPT.skip_hours);
+  if (!isFinite(SKIP_HOURS) || SKIP_HOURS <= 0) SKIP_HOURS = 48;
   var MAX_MS = 240 * 1000;      // 整轮时间预算
   var HTTP_TIMEOUT = 6000;      // 毫秒
   var ENDPOINTS = [
@@ -192,7 +194,7 @@
         if (e && Number(e.skipUntil || 0) > Date.now()) { skipped += 1; return false; }
         return true;
       });
-      log("跳过开关=开 · 跳过 " + skipped + " 个（24h 内连续失败/非美国）");
+      log("跳过开关=开 · 跳过 " + skipped + " 个（" + SKIP_HOURS + "h 内连续失败/非美国）");
     } else {
       log("跳过开关=关 · 全量测试");
     }
@@ -296,7 +298,7 @@
       var prev = readStore()[name] || {};
       var failStreak = country ? 0 : (Number(prev.failStreak || 0) + 1);
       var nonUsStreak = country ? (ok ? 0 : Number(prev.nonUsStreak || 0) + 1) : 0;
-      var skipUntil = (failStreak >= 2 || nonUsStreak >= 2) ? Date.now() + 24 * 3600 * 1000 : 0;
+      var skipUntil = (failStreak >= 2 || nonUsStreak >= 2) ? Date.now() + SKIP_HOURS * 3600 * 1000 : 0;
 
       storeMerge(name, {
         ip: ip || "",
