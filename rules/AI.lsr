@@ -5,13 +5,11 @@
 #
 # 规则来源：fmz200/wool_scripts 的 Loon/rule/AI.list
 # https://github.com/fmz200/wool_scripts/blob/main/Loon/rule/AI.list
-# 数据版本：2026-11-28 02:10:00，去重后 127 条（DOMAIN 59 + DOMAIN-SUFFIX 64 + IP 2 + 逻辑 2）
+# 数据版本：2026-11-28 02:10:00，去重后 124 条（DOMAIN 58 + DOMAIN-SUFFIX 62 + IP 2 + 逻辑 2）
 # 整理方式：按厂商分组，组内按 DOMAIN → DOMAIN-SUFFIX → IP-CIDR → IP-CIDR6 → 逻辑规则 排序，
 #           统一 AND 组合规则写法；相对上游的变化见下方「去重记录」。
 # 去重记录：删除被本文件同后缀覆盖的 4 条子域（DOMAIN,api.githubcopilot.com、DOMAIN,chat.mistral.ai、DOMAIN,console.mistral.ai、DOMAIN,api.x.ai）；
 #           deepmind.com 原在 Google.lsr，属 AI 服务，已移交本文件并升级为 DOMAIN-SUFFIX。
-# 移交记录：googleapis.com、googleusercontent.com 由 Google.lsr 移交本文件；Antigravity 的
-#           资格校验要求这些域名与 AI 同出口，混合出口会报 not available in your location。
 # 版权归上游作者（lodepuly、fmz200）所有，本文件仅为格式重排的衍生版本。
 #
 # 收录标准（沿用上游）：国内直连不可用、必须走代理节点的 AI 服务。
@@ -25,7 +23,7 @@
 #   · IP 规则均带 no-resolve，域名不会为匹配 IP 规则额外做 DNS 查询；
 #   · OpenAI 段落末尾的 2 条 AND 组合规则需 Loon 3.1.7+（逻辑规则），老版本可整段删除；
 #   · 与 Google.lsr 的分工：AI 专属域名只收录在这里，Google.lsr 不重复收录；
-#     Google 的 google.com、DOMAIN-KEYWORD,google 等通配规则仍会覆盖部分条目，
+#     Google 的通配规则（googleapis.com、DOMAIN-KEYWORD,google）仍会覆盖部分条目，
 #     请在 [Remote Rule] 中把本订阅排在 Google 之前，Gemini 等才会命中 AI 策略。
 
 # >>> AI-RULES-BEGIN
@@ -112,13 +110,6 @@ DOMAIN-SUFFIX,labs.google
 DOMAIN-SUFFIX,notebooklm.google
 DOMAIN-SUFFIX,opal.google
 DOMAIN-SUFFIX,stitch.withgoogle.com
-
-# ── Google 账号 / API（Antigravity、Gemini 登录与资格校验，必须与 AI 同出口） ──
-# Google 的地区资格校验会同时看 accounts / googleapis / googleusercontent 的出口 IP，
-# 只要有一条请求漂到香港等受限地区，就会报 "not available in your location"。
-DOMAIN,accounts.google.com
-DOMAIN-SUFFIX,googleapis.com
-DOMAIN-SUFFIX,googleusercontent.com
 
 # ── Anthropic Claude（含 API 与 Claude Code） ───────────────
 DOMAIN,anthropic-com.ghost.io
