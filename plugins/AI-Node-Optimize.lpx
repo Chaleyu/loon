@@ -1,14 +1,22 @@
 #!name = Google AI节点优选
-#!desc = 每 2 小时优选「AI 出口」，自动切到实测落地美国的节点；附节点入口/落地与 IP 地理位置查询
+#!desc = 每 2 小时优选「AI 出口」，自动切到实测落地美国的节点；附节点入口/落地与 IP 地理位置查询；保留 Google 定位/地理编码拦截与转发头清理
 #!author = chale
 #!date = 2026-12-02
 #!system = iOS,iPadOS,macOS
-#!tag = AI,节点
+#!tag = AI,节点,隐私
 #!type = normal
 #!loon_version = 3.5.1(983)
 
 [Argument]
 skip_bad = switch,false,type=boolean,tag=跳过持续失败节点,desc=开启后：连续 2 轮失败或非美国的节点，24 小时内不再测试
+
+[Mitm]
+hostname = www.googleapis.com,maps.googleapis.com
+
+[Rewrite]
+request if ${url} ~= /^https:\/\/www\.googleapis\.com\/geolocation\// then reject(403, "location probe blocked")
+request if ${url} ~= /^https:\/\/maps\.googleapis\.com\/maps\/api\/geocode\// then reject(403, "geocode blocked")
+request if ${url} ~= /^https:\/\/(?:[a-z0-9-]+\.)*(?:googleapis\.com|google\.com)\//i then request.header.del(["X-Forwarded-For", "X-Real-IP", "CF-Connecting-IP", "True-Client-IP", "Forwarded"])
 
 [Script]
 # 每 2 小时优选一次「AI 出口」：逐个测试节点真实落地，切到美国出口（远程 URL）

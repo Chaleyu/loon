@@ -79,7 +79,7 @@ FINAL,兜底后备策略
 
 [Remote Rule]
 # 自维护规则：AI 必须排在 Google 之前。
-# 两条订阅都指向「AI 出口」：该组由 Google-Redirect 插件里的 cron 脚本定时校准，
+# 两条订阅都指向「AI 出口」：该组由 AI-Node-Optimize 插件里的 cron 脚本定时校准，
 # 自动切到实测落地美国的节点，避免 Antigravity 因混合出口报 400 "User location is not supported"。
 https://raw.githubusercontent.com/Chaleyu/loon/main/rules/AI.lsr, policy=AI 出口, tag=AI, enabled=true
 https://raw.githubusercontent.com/Chaleyu/loon/main/rules/Google.lsr, policy=AI 出口, tag=Google, enabled=true
@@ -98,7 +98,7 @@ iosapps.itunes.apple.com = iosapps.itunes.apple.com.download.ks-cdn.com
 
 [Plugin]
 # 自维护插件：Google 区域域名跳转、定位接口拦截、转发头清理
-https://raw.githubusercontent.com/Chaleyu/loon/main/plugins/Google-Redirect.lpx, enabled=true
+https://raw.githubusercontent.com/Chaleyu/loon/main/plugins/AI-Node-Optimize.lpx, enabled=true
 https://kelee.one/Tool/Loon/Lpx/XiaoHeiHe_remove_ads.lpx, enabled=true
 https://kelee.one/Tool/Loon/Lpx/RedPaper_remove_ads.lpx, enabled=true
 https://kelee.one/Tool/Loon/Lpx/FleaMarket_remove_ads.lpx, enabled=true
