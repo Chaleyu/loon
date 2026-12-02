@@ -1,14 +1,5 @@
-# Loon 自动配置 - 此配置文件自动选择网络时延最低的节点，全程无需人工干预，完全自动化。
+# Loon Configs
 # Date: 2026-11-30 22:49:37
-#
-# 脱敏版：本文件不保存 MITM 证书私钥（ca-p12）与口令（ca-passphrase），
-# 请在 Loon 内生成/配置证书，不要把证书填回本文件后再提交。
-#
-# ⚠️ 这是模板，不是可直接使用的完整配置：
-#   · [Proxy] / [Remote Proxy] 为空 —— 直接导入会没有任何节点，Google 等代理流量全部失败；
-#   · [Mitm] 证书为空 —— 需要自行生成或填写。
-#   正确用法：在 Loon 里补上你的机场订阅和证书；或者只把本文件的
-#   [Proxy Group] / [Rule] / [Remote Rule] / [Plugin] 段落合并进你现有的配置。
 
 [General]
 ip-mode = v4-only
@@ -54,18 +45,9 @@ bypass-tun = 10.0.0.0/8,100.64.0.0/10,127.0.0.0/8,169.254.0.0/16,172.16.0.0/12,1
 
 [Proxy Group]
 # 手动策略组
-香港手动策略 = select,香港节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Hong_Kong.png
-澳门手动策略 = select,澳门节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Macao.png
-台湾手动策略 = select,台湾节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Taiwan.png
-狮城手动策略 = select,狮城节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Singapore.png
-日本手动策略 = select,日本节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Japan.png
-韩国手动策略 = select,韩国节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Korea.png
-美国手动策略 = select,美国节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/United_States.png
-AI 出口 = select,美国节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/United_States.png
-游戏手动策略 = select,游戏节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Game.png
 全球手动策略 = select,全球节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Global.png
-# --------------------------------
 # 时延优选策略组
+AI 优选节点 = select,美国节点,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/United_States.png
 香港时延优选 = url-test,香港节点,interval = 60,tolerance = 50,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Hong_Kong.png
 澳门时延优选 = url-test,澳门节点,interval = 60,tolerance = 50,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Macao.png
 台湾时延优选 = url-test,台湾节点,interval = 60,tolerance = 50,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Taiwan.png
@@ -73,7 +55,6 @@ AI 出口 = select,美国节点,img-url = https://github.com/blackmatrix7/ios_ru
 日本时延优选 = url-test,日本节点,interval = 60,tolerance = 50,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Japan.png
 韩国时延优选 = url-test,韩国节点,interval = 60,tolerance = 50,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/Korea.png
 美国时延优选 = url-test,美国节点,interval = 60,tolerance = 50,img-url = https://github.com/blackmatrix7/ios_rule_script/blob/master/icon/qure/color/United_States.png
-# --------------------------------
 # 兜底策略后备
 兜底后备策略 = fallback,香港时延优选,台湾时延优选,日本时延优选,韩国时延优选,狮城时延优选,美国时延优选,interval = 60,max-timeout = 2000,img-url = https://github.com/shindgewongxj/WHATSINStash/raw/main/icon/fallback.png
 
@@ -82,19 +63,17 @@ AI 出口 = select,美国节点,img-url = https://github.com/blackmatrix7/ios_ru
 # 当配置文件中存在有效的策略组时，内置的PROXY策略组将不再允许被调用，仅可使用用户配置的策略组
 # 配置文件已自带远程GEOIP, cn, DIRECT规则，请勿在此添加
 # 请勿修改远程CN REGION规则的排序甚至删除
-# 落地自动切换：测速请求固定走「AI 出口」当前选中的节点
-DOMAIN,ipinfo.io,AI 出口
-DOMAIN,ipapi.co,AI 出口
+# 落地自动切换：测速请求固定走「AI 优选节点」当前选中的节点
+DOMAIN,ipinfo.io,AI 优选节点
+DOMAIN,ipapi.co,AI 优选节点
 FINAL,兜底后备策略
 
 [Remote Rule]
 # 自维护规则：AI 必须排在 Google 之前。
-# 两条订阅都指向「AI 出口」：该组由 AI-Node-Optimize 插件每 2 小时优选，
+# 两条订阅都指向「AI 优选节点」：该组由 AI-Node-Optimize 插件每 2 小时优选，
 # 双判据（IP 归属 US + Google 不跳香港）通过后才会被选中；
-# Google 规则已回退到未改动版本（含 googleapis / googleusercontent），
-# 这样 Google 与 Antigravity 的账号/API 请求走同一个美国出口，避免混合出口。
-https://raw.githubusercontent.com/Chaleyu/loon/main/rules/AI.lsr, policy=AI 出口, tag=AI, enabled=true
-https://raw.githubusercontent.com/Chaleyu/loon/main/rules/Google.lsr, policy=AI 出口, tag=Google, enabled=true
+https://raw.githubusercontent.com/Chaleyu/loon/main/rules/AI.lsr, policy=AI 优选节点, tag=AI, enabled=true
+https://raw.githubusercontent.com/Chaleyu/loon/main/rules/Google.lsr, policy=AI 优选节点, tag=Google, enabled=true
 https://rule.kelee.one/Loon/Telegram.lsr, policy=兜底后备策略, tag=Telegram, enabled=true
 https://kelee.one/Tool/Loon/Lsr/SpeedtestInternational.lsr, policy=兜底后备策略, tag=Speedtest Intl, enabled=true
 https://kelee.one/Tool/Loon/Lsr/LAN_SPLITTER.lsr, policy=DIRECT, tag=LAN, enabled=true
@@ -109,43 +88,14 @@ iosapps.itunes.apple.com = iosapps.itunes.apple.com.download.ks-cdn.com
 [Script]
 
 [Plugin]
-# 自维护插件：Google 区域域名跳转、定位接口拦截、转发头清理
-https://raw.githubusercontent.com/Chaleyu/loon/main/plugins/AI-Node-Optimize.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/XiaoHeiHe_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/RedPaper_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/FleaMarket_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/WexinMiniPrograms_Remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/Weixin_external_links_unlock.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/Weixin_Official_Accounts_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/Weibo_intl_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/NeteaseCloudMusic_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/Taobao_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/DigitalHeartbeat_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/LuckinCoffee_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/QiDian_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/PinDuoDuo_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/MaiMai_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/MeiTu_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/CoolApk_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/Remove_ads_by_keli.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/JD_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/JD_Price.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/HantingHotels_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/Umetrip_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/DiDi_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/Dewu_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/Damai_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/Beike_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/Aiinquiry_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/YouTube_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/QQMusic_remove_ads.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/Sub-Store.lpx, enabled=true
-https://kelee.one/Tool/Loon/Lpx/Script-Hub.lpx, enabled=true
+https://raw.githubusercontent.com/Chaleyu/loon/main/plugins/AI-Node-Optimize.lpx, pin=true,enabled=true
 https://kelee.one/Tool/Loon/Lpx/Block_HTTPDNS.lpx, pin=true, enabled=true
 https://kelee.one/Tool/Loon/Lpx/BlockAdvertisers.lpx, pin=true, enabled=true
+https://kelee.one/Tool/Loon/Lpx/Sub-Store.lpx, enabled=true
+https://kelee.one/Tool/Loon/Lpx/Script-Hub.lpx, enabled=true
 
 [Mitm]
-# 已脱敏：证书请只在 Loon 内配置，以下两项保持为空
+#证书请只在 Loon 内配置，以下两项保持为空
 ca-p12 =
 ca-passphrase =
 hostname =

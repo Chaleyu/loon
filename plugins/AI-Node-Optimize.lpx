@@ -1,5 +1,5 @@
 #!name = Google AI节点优选
-#!desc = 每 2 小时优选「AI 出口」，自动切到实测落地美国的节点；附节点入口/落地与 IP 地理位置查询；保留 Google 定位/地理编码拦截与转发头清理
+#!desc = 每 2 小时优选「AI 优选节点」，自动切到实测落地美国的节点；附节点入口/落地与 IP 地理位置查询；保留 Google 定位/地理编码拦截与转发头清理
 #!author = chale
 #!date = 2026-12-02
 #!system = iOS,iPadOS,macOS
@@ -20,8 +20,8 @@ request if ${url} ~= /^https:\/\/maps\.googleapis\.com\/maps\/api\/geocode\// th
 request if ${url} ~= /^https:\/\/(?:[a-z0-9-]+\.)*(?:googleapis\.com|google\.com)\//i then request.header.del(["X-Forwarded-For", "X-Real-IP", "CF-Connecting-IP", "True-Client-IP", "Forwarded"])
 
 [Script]
-# 每 2 小时优选一次「AI 出口」：逐个测试节点真实落地，切到美国出口（远程 URL）
-cron "0 */2 * * *" then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/ai-exit-optimize.js?v=20261202-1", {${skip_bad}, ${strict_google}}) with tag="AI 出口优选", timeout=300
+# 每 2 小时优选一次「AI 优选节点」：逐个测试节点真实落地，切到美国出口（远程 URL）
+cron "0 */2 * * *" then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/ai-exit-optimize.js?v=20261202-2", {${skip_bad}, ${strict_google}}) with tag="AI 出口优选", timeout=300
 # 策略页长按节点 -> 节点入口/落地查询（远程 URL）
 generic then script("https://raw.githubusercontent.com/Chaleyu/loon/main/scripts/node-entrance-exit.js?v=20261201-4") with tag="节点入口/落地查询", img_url="location.fill.viewfinder.system", timeout=20
 # 策略页长按节点 -> 地理位置查询（改自 KOP-XIAO geo_location.js）

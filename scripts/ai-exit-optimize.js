@@ -1,5 +1,5 @@
 /*
- * Loon cron 脚本：把「AI 出口」策略组切换到真正落地美国的节点
+ * Loon cron 脚本：把「AI 优选节点」策略组切换到真正落地美国的节点
  *
  * 实现方式（对应 Loon Manual · Script API）：
  *   $httpClient.get({ url, timeout, node }) 的 node 参数可以指定本次请求走的节点，
@@ -7,7 +7,7 @@
  *   注意：Loon 的 $httpClient timeout 单位是毫秒（默认 5000ms）。
  *
  * 依赖：
- *   1. 策略组：AI 出口 = select,美国节点
+ *   1. 策略组：AI 优选节点 = select,美国节点（兼容旧名「AI 出口」）
  *   2. 插件里挂 cron 触发（默认每 2 小时）
  *
  * 双判据（strict_google，默认开启）：出口 IP 归属为 US 后，再请求 google.com 确认
@@ -17,7 +17,8 @@
  * 作者：chale
  */
 (function () {
-  var GROUP = "AI 出口";
+  var GROUP = "AI 优选节点";
+  var GROUP_ALIASES = ["AI 优选节点", "AI 出口"];
   var STORE = "node_landing";
   var OPT = (typeof $argument === "object" && $argument !== null) ? $argument : {};
   var SKIP_BAD = OPT.skip_bad === true || String(OPT.skip_bad) === "true";
@@ -120,8 +121,11 @@
 
   var names = groupNames();
   log("启动 · 策略组总数=" + names.length + " · 列表=" + names.join(" | "));
-  var groupName = resolveName(GROUP, names);
-  log("目标组=" + GROUP + " · 匹配到=" + (groupName || "无"));
+  var groupName = null;
+  for (var ai = 0; ai < GROUP_ALIASES.length && !groupName; ai++) {
+    groupName = resolveName(GROUP_ALIASES[ai], names);
+  }
+  log("目标组=" + GROUP_ALIASES.join(" / ") + " · 匹配到=" + (groupName || "无"));
 
   if (!groupName) {
     log("未找到目标策略组，退出");
@@ -130,7 +134,7 @@
       "策略组「" + GROUP + "」不存在",
       names.length
         ? "现有策略组：" + names.slice(0, 8).join(" / ") + (names.length > 8 ? " …" : "")
-        : "请先在配置 [Proxy Group] 添加：AI 出口 = select,美国节点"
+        : "请先在配置 [Proxy Group] 添加：AI 优选节点 = select,美国节点"
     );
     return $done();
   }
